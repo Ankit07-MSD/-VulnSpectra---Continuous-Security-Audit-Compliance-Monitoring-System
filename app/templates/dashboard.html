@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero-card mt-4 p-4 p-lg-5">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+            <p class="eyebrow">Continuous Security Audit & Compliance Monitoring</p>
+            <div class="hero-brand mb-3">
+                <img src="{{ url_for('static', filename='img/logo-mark.svg') }}" alt="VulnSpectra emblem" class="hero-logo">
+                <div>
+                    <p class="hero-brand-name mb-0">VulnSpectra</p>
+                    <p class="hero-brand-tag mb-0">Defend. Detect. Document.</p>
+                </div>
+            </div>
+            <h1 class="display-5 fw-bold">Security posture visibility for systems and networks.</h1>
+            <p class="lead text-secondary-emphasis">
+                Run automated scans, evaluate compliance, calculate risk, track history, and export professional audit reports.
+            </p>
+        </div>
+        <div class="col-lg-4">
+            <form method="post" action="{{ url_for('scan') }}" class="scan-form p-3">
+                <label for="target" class="form-label">Scan Target</label>
+                <input type="text" class="form-control form-control-lg mb-3" id="target" name="target" value="{{ default_target }}" placeholder="127.0.0.1">
+                <button type="submit" class="btn btn-danger w-100 mb-2">Run Scan</button>
+                <a href="{{ url_for('latest_report') }}" class="btn btn-outline-light w-100">Download Report</a>
+            </form>
+        </div>
+    </div>
+</section>
+
+{% if dashboard %}
+<section class="row g-4 mt-1">
+    <div class="col-lg-4">
+        <div class="panel-card h-100">
+            <div class="panel-header">
+                <h2>Risk Score</h2>
+                <span class="badge text-bg-dark">{{ dashboard.scan.risk_level }}</span>
+            </div>
+            <canvas id="riskGauge" height="220"></canvas>
+            <p class="score-caption">{{ dashboard.scan.score }} / 100</p>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="panel-card h-100">
+            <div class="panel-header">
+                <h2>Compliance</h2>
+                <span class="badge text-bg-success">{{ dashboard.compliance | selectattr("status", "equalto", "pass") | list | length }} passed</span>
+            </div>
+            <canvas id="compliancePie" height="220"></canvas>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="panel-card h-100">
+            <div class="panel-header">
+                <h2>System Status</h2>
+                <span class="badge text-bg-primary">Latest Scan</span>
+            </div>
+            <ul class="status-list">
+                <li><strong>Target:</strong> {{ dashboard.scan.target }}</li>
+                <li><strong>Lynis Score:</strong> {{ dashboard.scan.system_score }}</li>
+                <li><strong>Timestamp:</strong> {{ dashboard.scan.created_at }}</li>
+                <li><strong>Summary:</strong> {{ dashboard.scan.summary }}</li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<section class="row g-4 mt-1">
+    <div class="col-lg-7">
+        <div class="panel-card h-100">
+            <div class="panel-header">
+                <h2>Vulnerability Breakdown</h2>
+            </div>
+            <canvas id="vulnerabilityBar" height="160"></canvas>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="panel-card h-100">
+            <div class="panel-header">
+                <h2>Scan History</h2>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-dark align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Target</th>
+                            <th>Risk</th>
+                            <th>When</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for entry in dashboard.history %}
+                        <tr>
+                            <td>{{ entry.id }}</td>
+                            <td>{{ entry.target }}</td>
+                            <td>{{ entry.score }}</td>
+                            <td>{{ entry.created_at }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="row g-4 mt-1">
+    <div class="col-lg-6">
+        <div class="panel-card h-100">
+            <div class="panel-header">
+                <h2>Port Scan Table</h2>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-striped table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Host IP</th>
+                            <th>Port</th>
+                            <th>Service</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in dashboard.ports %}
+                        <tr>
+                            <td>{{ item.ip }}</td>
+                            <td>{{ item.port }}</td>
+                            <td>{{ item.service }}</td>
+                            <td>{{ item.status }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="panel-card h-100">
+            <div class="panel-header">
+                <h2>Vulnerability Summary</h2>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-striped table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Source</th>
+                            <th>Title</th>
+                            <th>Severity</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in dashboard.vulnerabilities %}
+                        <tr>
+                            <td>{{ item.source }}</td>
+                            <td>{{ item.title }}</td>
+                            <td><span class="severity severity-{{ item.severity | lower }}">{{ item.severity }}</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="row g-4 mt-1">
+    <div class="col-12">
+        <div class="panel-card h-100">
+            <div class="panel-header">
+                <h2>Compliance Violations</h2>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-striped table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Framework</th>
+                            <th>Rule</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in dashboard.compliance %}
+                        <tr>
+                            <td>{{ item.framework }}</td>
+                            <td>{{ item.rule_name }}</td>
+                            <td><span class="badge {% if item.status == 'pass' %}text-bg-success{% else %}text-bg-danger{% endif %}">{{ item.status }}</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script id="dashboard-data" type="application/json">{{ dashboard | tojson }}</script>
+{% else %}
+<section class="panel-card mt-4 p-5 text-center empty-state">
+    <h2>No scans yet</h2>
+    <p class="mb-0">Run the first security audit to populate the dashboard, charts, and PDF reports.</p>
+</section>
+{% endif %}
+{% endblock %}
